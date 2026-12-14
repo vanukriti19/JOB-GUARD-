@@ -1,0 +1,27 @@
+# Phase 1 Core Backend Dependencies
+fastapi>=0.115.0,<1.0.0
+uvicorn[standard]>=0.32.0,<1.0.0
+pydantic>=2.10.0,<3.0.0
+pydantic-settings>=2.6.0,<3.0.0
+httpx>=0.28.0,<1.0.0
+python-multipart>=0.0.18,<1.0.0
+pytest>=8.3.0,<9.0.0
+
+# Phase 3 (Supabase Auth, PostgreSQL & Private Storage)
+supabase>=2.10.0,<3.0.0
+PyJWT[crypto]>=2.9.0,<3.0.0
+
+# Phase 5 (Contextual AI Fraud Analysis — Google Gemini)
+google-genai>=1.10.0,<2.0.0
+
+# Phase 6 Step 2 (Public Suffix List for RDAP Domain Intelligence)
+publicsuffixlist>=1.0.0,<2.0.0
+
+# Phase 6 Step 3 (Bounded Document Extraction: PDF & DOCX)
+# Pinned <1.26.0 alongside verified 1.25.5 binary compatibility with Windows Application Control
+pymupdf>=1.25.0,<1.26.0
+python-docx>=1.1.2,<2.0.0
+
+# Phase 6 Step 4B (Local OCR & Image Validation)
+pillow>=11.0.0,<12.0.0
+pytesseract>=0.3.13,<1.0.0
