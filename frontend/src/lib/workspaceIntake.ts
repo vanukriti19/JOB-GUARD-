@@ -468,6 +468,31 @@ export function buildMultipartAnalysisFormData(state: WorkspaceFormState): FormD
   return fd;
 }
 
+// Uploaded files kept in page memory only (never browser storage), so an unsaved
+// report can be archived later. A page reload clears them.
+const unsavedUploads = new Map<string, { module: InvestigationTypeId; formData: FormData }>();
+
+export function hasUnsavedUpload(caseId: string): boolean {
+  return unsavedUploads.has(caseId);
+}
+
+export async function archiveUnsavedUpload(
+  caseId: string,
+  accessToken: string
+): Promise<InvestigationReport> {
+  const upload = unsavedUploads.get(caseId);
+  if (!upload) {
+    throw new Error('The uploaded file is no longer in memory. Please upload it again.');
+  }
+  upload.formData.set('save_report', 'true');
+  const report = await dispatchMultipartAnalysis(upload.module, upload.formData, accessToken);
+  if (!report.persisted) {
+    throw new Error('The server did not save this report. Please sign in again and retry.');
+  }
+  unsavedUploads.delete(caseId);
+  return report;
+}
+
 export async function executeWorkspaceSubmission(
   state: WorkspaceFormState,
   accessToken: string | null | undefined
@@ -491,6 +516,10 @@ export async function executeWorkspaceSubmission(
 
     const formData = buildMultipartAnalysisFormData(state);
     const report = await dispatchMultipartAnalysis(state.selectedType, formData, token);
+    if (!report.persisted) {
+      unsavedUploads.clear();
+      unsavedUploads.set(report.case_id, { module: state.selectedType, formData });
+    }
     return {
       report,
       requiresReuploadToArchive: !report.persisted,
