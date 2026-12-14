@@ -56,6 +56,7 @@ import {
   setPendingSaveDraft,
   type GuestPendingSaveDraft,
 } from '@/lib/guestReports';
+import { archiveUnsavedUpload, hasUnsavedUpload } from '@/lib/workspaceIntake';
 import {
   buildUrlCoverageSummary,
   canDownloadUploadedFile,
@@ -236,10 +237,12 @@ export function ResultsPage() {
       setSavePromptOpen(true);
       return;
     }
-    if (!activeDraft) {
+    const uploadCaseId = report && hasUnsavedUpload(report.case_id) ? report.case_id : null;
+    if (!activeDraft && !uploadCaseId) {
       setErrorMsg(
         'Original submission inputs are not available in this session after reload. Open Detection Workspace while signed in to run and save a permanent copy.'
       );
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
@@ -247,12 +250,14 @@ export function ResultsPage() {
     setErrorMsg(null);
     setSaveNotice(null);
     try {
-      const persisted = await dispatchBackendAnalysis(
-        activeDraft.module,
-        { ...activeDraft.payload, save_report: true },
-        session.access_token
-      );
-      finalizeGuestReportArchival(activeDraft.caseId);
+      const persisted = activeDraft
+        ? await dispatchBackendAnalysis(
+            activeDraft.module,
+            { ...activeDraft.payload, save_report: true },
+            session.access_token
+          )
+        : await archiveUnsavedUpload(uploadCaseId!, session.access_token);
+      finalizeGuestReportArchival(activeDraft ? activeDraft.caseId : uploadCaseId!);
       const updated = { ...persisted, saved: true, is_saved: true };
       setReport(updated);
       setSavePromptOpen(false);
@@ -271,6 +276,7 @@ export function ResultsPage() {
           ? err.message
           : 'Failed to save temporary investigation to your account archive.'
       );
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setSavingToArchive(false);
     }
@@ -517,13 +523,13 @@ export function ResultsPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
               <span>
                 You are now signed in.{' '}
-                {activeDraft
+                {activeDraft || hasUnsavedUpload(report.case_id)
                   ? 'Confirm saving to re-run this investigation through the authoritative backend and save it to your private archive.'
                   : isBinaryModuleReport
                     ? 'Open Detection Workspace to re-upload your original file with Save Report enabled and archive a verified permanent copy.'
                     : 'Re-submit this case from Detection Workspace to save a verified copy in your private archive.'}
               </span>
-              {activeDraft ? (
+              {activeDraft || hasUnsavedUpload(report.case_id) ? (
                 <Button
                   type="button"
                   variant="forest"
